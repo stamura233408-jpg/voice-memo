@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>思考ログ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground:#12151C;
+    --surface:#1B2029;
+    --surface-2:#232937;
+    --ink:#E8E6E1;
+    --muted:#7A8291;
+    --line:#2E3543;
+    --signal:#E8A33D;
+    --affirm:#5FA88C;
+    --danger:#D96A5A;
+    --mincho:"Zen Old Mincho",serif;
+    --sans:"Noto Sans JP",system-ui,sans-serif;
+    --mono:"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--ground);color:var(--ink);font-family:var(--sans)}
+  body{
+    min-height:100dvh;
+    padding:28px 18px calc(48px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:560px;margin:0 auto}
+
+  /* --- header --- */
+  .masthead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:26px}
+  .masthead h1{font-family:var(--mincho);font-weight:700;font-size:20px;letter-spacing:.14em}
+  .masthead .ver{font-family:var(--mono);font-size:11px;color:var(--muted)}
+
+  /* --- key --- */
+  .keybar{display:flex;gap:8px;margin-bottom:26px}
+  .keybar input{
+    flex:1;background:var(--surface);border:1px solid var(--line);color:var(--ink);
+    font-family:var(--mono);font-size:13px;padding:11px 13px;border-radius:7px;
+  }
+  .keybar input::placeholder{color:#5A6173}
+  .keybar button{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--muted);
+    font-family:var(--sans);font-size:12px;padding:0 15px;border-radius:7px;cursor:pointer;
+  }
+  .keybar button:hover{color:var(--ink)}
+  .keybar.saved input{border-color:var(--affirm);color:var(--muted)}
+
+  /* --- homework --- */
+  .homework{
+    border:1px solid var(--line);border-radius:10px;padding:18px 18px 8px;
+    margin-bottom:26px;background:var(--surface);
+  }
+  .homework .eyebrow{
+    font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--signal);
+    margin-bottom:14px;
+  }
+  .task{
+    display:flex;align-items:center;gap:12px;padding:11px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .homework .task:last-of-type{border-bottom:none}
+  .task .label{flex:1;font-size:14px;line-height:1.55}
+  .task.answered .label{color:var(--muted)}
+  .task.answered.done .label{text-decoration:line-through}
+  .task .btns{display:flex;gap:6px;flex-shrink:0}
+  .task .btns button{
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+    font-size:11px;font-family:var(--sans);padding:6px 10px;border-radius:5px;cursor:pointer;
+    white-space:nowrap;
+  }
+  .task .btns button:hover{border-color:var(--ink);color:var(--ink)}
+  .task .btns button.on-yes{background:var(--affirm);border-color:var(--affirm);color:#0E1512}
+  .task .btns button.on-no{background:var(--danger);border-color:var(--danger);color:#1A0E0C}
+
+  /* --- recorder --- */
+  .recorder{display:flex;flex-direction:column;align-items:center;margin-bottom:8px}
+  .dial{position:relative;width:200px;height:200px}
+  .dial svg{transform:rotate(-90deg);width:100%;height:100%}
+  .dial .track{fill:none;stroke:var(--line);stroke-width:3}
+  .dial .arc{
+    fill:none;stroke:var(--signal);stroke-width:3;stroke-linecap:round;
+    stroke-dasharray:596;stroke-dashoffset:596;transition:stroke-dashoffset .95s linear;
+  }
+  .hit{
+    position:absolute;inset:22px;border-radius:50%;
+    background:var(--surface);border:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    cursor:pointer;color:var(--ink);font-family:var(--sans);
+    transition:background .2s,border-color .2s;
+  }
+  .hit:hover{border-color:var(--muted)}
+  .hit:disabled{cursor:default;opacity:.55}
+  .hit .verb{font-family:var(--mincho);font-size:17px;letter-spacing:.1em}
+  .hit .clock{font-family:var(--mono);font-size:30px;letter-spacing:.02em}
+  .hit .sub{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.1em}
+  body.rec .hit{background:#2A1E12;border-color:var(--signal)}
+  body.rec .hit .verb{color:var(--signal)}
+
+  .undone{
+    text-align:center;font-family:var(--mono);font-size:11px;
+    color:var(--signal);letter-spacing:.1em;margin-top:14px;
+  }
+
+  /* --- status --- */
+  .status{text-align:center;font-size:13px;color:var(--muted);margin-top:20px;min-height:20px}
+  .status.err{
+    color:var(--danger);font-family:var(--mono);font-size:12px;text-align:left;
+    background:#241514;border:1px solid #4A2A26;border-radius:8px;padding:13px;
+    white-space:pre-wrap;word-break:break-all;line-height:1.6;
+  }
+  .dots::after{content:"";animation:d 1.4s steps(4,end) infinite}
+  @keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+
+  /* --- results --- */
+  .results{margin-top:36px}
+  .card{border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+  .card h2{
+    font-family:var(--mincho);font-size:14px;font-weight:700;letter-spacing:.12em;
+    padding:14px 17px;background:var(--surface);border-bottom:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .card h2 .n{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--muted)}
+  .card ul{list-style:none;padding:6px 17px 14px}
+  .card li{
+    font-size:14px;line-height:1.75;padding:9px 0 9px 17px;position:relative;
+    border-bottom:1px solid var(--line);
+  }
+  .card li:last-child{border-bottom:none}
+  .card li::before{
+    content:"";position:absolute;left:0;top:17px;width:6px;height:1px;background:var(--muted);
+  }
+  .card.flag{border-color:var(--signal)}
+  .card.flag h2{background:#2A1E12;color:var(--signal);border-bottom-color:var(--signal)}
+  .card.flag li::before{background:var(--signal)}
+  .card.affirm h2{color:var(--affirm)}
+  .card .prose{font-size:13.5px;line-height:1.95;color:var(--muted);padding:15px 17px}
+
+  .copy{
+    width:100%;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+    font-family:var(--sans);font-size:13px;padding:15px;border-radius:9px;cursor:pointer;
+    margin-top:6px;letter-spacing:.06em;
+  }
+  .copy:hover{border-color:var(--muted)}
+
+  details.raw{margin-top:14px}
+  details.raw summary{
+    font-family:var(--mono);font-size:11px;color:var(--muted);cursor:pointer;padding:8px 0;
+  }
+  details.raw pre{
+    background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:13px;
+    font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--muted);
+    overflow-x:auto;white-space:pre-wrap;word-break:break-all;
+  }
+
+  .hidden{display:none !important}
+  :focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <h1>思考ログ</h1>
+    <span class="ver">v0</span>
+  </div>
+
+  <div class="keybar" id="keybar">
+    <input id="key" type="password" placeholder="OpenRouter API キーを貼る（sk-or-...）" autocomplete="off" spellcheck="false">
+    <button id="keyBtn">保存</button>
+  </div>
+
+  <section class="homework hidden" id="homework">
+    <div class="eyebrow">前回の「次の行動」</div>
+    <div id="taskList"></div>
+  </section>
+
+  <div class="recorder">
+    <div class="dial">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="track" cx="100" cy="100" r="95"></circle>
+        <circle class="arc" id="arc" cx="100" cy="100" r="95"></circle>
+      </svg>
+      <button class="hit" id="hit">
+        <span class="verb" id="verb">話す</span>
+        <span class="clock" id="clock">00:00</span>
+        <span class="sub" id="sub">上限 10:00</span>
+      </button>
+    </div>
+    <div class="undone hidden" id="undone"></div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="results" id="results"></div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var MODEL = "google/gemini-2.5-flash-lite";
+  var ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+  var LIMIT = 600;                 // 10分
+  var K_KEY = "tlog.key";
+  var K_NEXT = "tlog.next";
+
+  var SYSTEM = [
+    "あなたは思考整理の専門家です。話者は思考しながら話しており、",
+    "言い直し・重複・脱線が非常に多く含まれます。",
+    "",
+    "音声のニュアンスを必ず使ってください：",
+    "- 言い直した場合は、後から言った方を採用する",
+    "- 間が長い箇所は「迷い」として扱う",
+    "- 語尾で断定と疑問を区別する",
+    "",
+    "以下のJSON形式のみで出力してください。前置きや説明は不要です。",
+    "",
+    "{",
+    '  "transcript": "整形済みの文字起こし。言い直しと重複を削除し、句読点を補う",',
+    '  "決定事項": ["もう迷っていないこと"],',
+    '  "未決定": ["選択肢が2つ以上ある状態のもの"],',
+    '  "次の行動": ["今日または今週の具体的な動作"],',
+    '  "矛盾": ["前半と後半で違うことを言っている箇所"],',
+    '  "ループ": ["3回以上繰り返し言及された論点と、その回数"]',
+    "}",
+    "",
+    "【次の行動について】「〜を考える必要がある」は行動ではありません。",
+    "「いつ」「何を」が特定できる動作だけを入れてください。",
+    "特定できないものは「未決定」に入れてください。"
+  ].join("\n");
+
+  var $ = function(id){ return document.getElementById(id); };
+  var keybar=$("keybar"), keyIn=$("key"), keyBtn=$("keyBtn");
+  var homework=$("homework"), taskList=$("taskList"), undone=$("undone");
+  var hit=$("hit"), verb=$("verb"), clock=$("clock"), sub=$("sub"), arc=$("arc");
+  var status=$("status"), results=$("results");
+
+  var recorder=null, chunks=[], timer=null, seconds=0, busy=false;
+
+  /* ---------- storage (best effort) ---------- */
+  function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function save(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+
+  /* ---------- api key ---------- */
+  var stored = load(K_KEY);
+  if(stored){ keyIn.value = stored; keybar.classList.add("saved"); }
+  keyBtn.addEventListener("click", function(){
+    var v = keyIn.value.trim();
+    if(!v){ setStatus("キーが空です。OpenRouter の Keys ページで発行したキーを貼ってください。", true); return; }
+    if(save(K_KEY, v)){ keybar.classList.add("saved"); setStatus("キーを保存しました"); }
+    else { setStatus("このページでは保存できません。ファイルをダウンロードして開くと保存されます。", true); }
+  });
+  keyIn.addEventListener("input", function(){ keybar.classList.remove("saved"); });
+
+  /* ---------- homework ---------- */
+  function renderHomework(){
+    var raw = load(K_NEXT);
+    if(!raw){ homework.classList.add("hidden"); undone.classList.add("hidden"); return; }
+    var items;
+    try{ items = JSON.parse(raw); }catch(e){ homework.classList.add("hidden"); return; }
+    if(!items || !items.length){ homework.classList.add("hidden"); return; }
+
+    taskList.innerHTML = "";
+    items.forEach(function(it, i){
+      var row = document.createElement("div");
+      row.className = "task" + (it.done===true ? " answered done" : it.done===false ? " answered" : "");
+      var label = document.createElement("div");
+      label.className = "label"; label.textContent = it.text;
+      var btns = document.createElement("div"); btns.className = "btns";
+      var yes = document.createElement("button"); yes.textContent = "やった";
+      var no  = document.createElement("button"); no.textContent  = "やらなかった";
+      if(it.done===true) yes.classList.add("on-yes");
+      if(it.done===false) no.classList.add("on-no");
+      yes.addEventListener("click", function(){ mark(i,true); });
+      no.addEventListener("click",  function(){ mark(i,false); });
+      btns.appendChild(yes); btns.appendChild(no);
+      row.appendChild(label); row.appendChild(btns);
+      taskList.appendChild(row);
+    });
+    homework.classList.remove("hidden");
+
+    var left = items.filter(function(x){ return x.done !== true; }).length;
+    if(left > 0){ undone.textContent = "前回の行動が " + left + " 件未達成です"; undone.classList.remove("hidden"); }
+    else { undone.classList.add("hidden"); }
+  }
+  function mark(i, val){
+    var raw = load(K_NEXT); if(!raw) return;
+    var items; try{ items = JSON.parse(raw); }catch(e){ return; }
+    items[i].done = val;
+    save(K_NEXT, JSON.stringify(items));
+    renderHomework();
+  }
+  renderHomework();
+
+  /* ---------- recording ---------- */
+  function pickType(){
+    if(typeof MediaRecorder === "undefined") return null;
+    var cands = ["audio/webm","audio/mp4","audio/ogg"];
+    for(var i=0;i<cands.length;i++){
+      if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+    }
+    return "";
+  }
+
+  hit.addEventListener("click", function(){
+    if(busy) return;
+    if(recorder && recorder.state === "recording"){ stop(); } else { start(); }
+  });
+
+  function start(){
+    if(!keyIn.value.trim()){ setStatus("先に API キーを保存してください。", true); return; }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      setStatus("このブラウザはマイクに対応していません。Chrome か Safari で開いてください。", true); return;
+    }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      var type = pickType();
+      if(type === null){ setStatus("このブラウザは録音に対応していません。", true); return; }
+      var opts = type ? {mimeType:type} : undefined;
+      try{ recorder = new MediaRecorder(stream, opts); }
+      catch(e){ recorder = new MediaRecorder(stream); }
+
+      chunks = [];
+      recorder.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+      recorder.onstop = function(){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        var blob = new Blob(chunks, {type: recorder.mimeType || type || "audio/webm"});
+        send(blob);
+      };
+      recorder.start(5000);           // 5秒ごとにチャンクを確保
+
+      seconds = 0; document.body.classList.add("rec");
+      verb.textContent = "止める"; sub.textContent = "録音中";
+      results.innerHTML = ""; setStatus("");
+      tick();
+      timer = setInterval(tick, 1000);
+    }).catch(function(err){
+      setStatus("マイクを使えません。ブラウザの設定でこのサイトのマイクを「許可」にしてください。\n" + err, true);
+    });
+  }
+
+  function tick(){
+    clock.textContent = fmt(seconds);
+    var C = 2 * Math.PI * 95;
+    arc.style.strokeDashoffset = String(C - C * Math.min(seconds / LIMIT, 1));
+    if(seconds >= LIMIT){ stop(); return; }
+    seconds++;
+  }
+
+  function stop(){
+    if(timer){ clearInterval(timer); timer = null; }
+    document.body.classList.remove("rec");
+    verb.textContent = "話す"; sub.textContent = "上限 10:00";
+    if(recorder && recorder.state !== "inactive") recorder.stop();
+  }
+
+  function fmt(s){
+    var m = Math.floor(s/60), r = s % 60;
+    return (m<10?"0":"") + m + ":" + (r<10?"0":"") + r;
+  }
+
+  /* ---------- send ---------- */
+  // MediaRecorder の MIME を OpenRouter の format 文字列へ
+  function formatFor(mime){
+    mime = (mime || "").split(";")[0];
+    if(mime.indexOf("webm") > -1) return "webm";
+    if(mime.indexOf("mp4")  > -1) return "m4a";
+    if(mime.indexOf("aac")  > -1) return "aac";
+    if(mime.indexOf("ogg")  > -1) return "ogg";
+    if(mime.indexOf("wav")  > -1) return "wav";
+    return "wav";
+  }
+
+  function toBase64(blob){
+    return new Promise(function(res, rej){
+      var r = new FileReader();
+      r.onerror = function(){ rej(new Error("音声を読み込めませんでした。")); };
+      r.onload  = function(){ res(String(r.result).split(",")[1]); };
+      r.readAsDataURL(blob);
+    });
+  }
+
+  // 形式を拒否された場合の保険：16kHz モノラル WAV へ変換
+  function toWav(blob){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return Promise.reject(new Error("このブラウザでは WAV に変換できません。"));
+    return blob.arrayBuffer().then(function(buf){
+      var ctx = new AC();
+      return ctx.decodeAudioData(buf).then(function(audio){
+        var SR = 16000, src = audio.getChannelData(0), n = audio.numberOfChannels;
+        if(n > 1){                                   // モノラルに混ぜる
+          var mixed = new Float32Array(audio.length);
+          for(var c=0;c<n;c++){
+            var ch = audio.getChannelData(c);
+            for(var i=0;i<audio.length;i++) mixed[i] += ch[i]/n;
+          }
+          src = mixed;
+        }
+        var ratio = audio.sampleRate / SR;
+        var len = Math.floor(src.length / ratio);
+        var out = new Int16Array(len);
+        for(var j=0;j<len;j++){                      // 線形補間でダウンサンプル
+          var p = j * ratio, i0 = Math.floor(p), f = p - i0;
+          var v = (src[i0] || 0) * (1-f) + (src[i0+1] || 0) * f;
+          out[j] = Math.max(-1, Math.min(1, v)) * 32767;
+        }
+        var ab = new ArrayBuffer(44 + out.length*2), dv = new DataView(ab);
+        function str(o,s){ for(var k=0;k<s.length;k++) dv.setUint8(o+k, s.charCodeAt(k)); }
+        str(0,"RIFF");  dv.setUint32(4, 36 + out.length*2, true);
+        str(8,"WAVEfmt ");
+        dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+        dv.setUint32(24,SR,true); dv.setUint32(28,SR*2,true);
+        dv.setUint16(32,2,true);  dv.setUint16(34,16,true);
+        str(36,"data"); dv.setUint32(40, out.length*2, true);
+        new Int16Array(ab, 44).set(out);
+        try{ ctx.close(); }catch(e){}
+        return new Blob([ab], {type:"audio/wav"});
+      });
+    });
+  }
+
+  function call(b64, format){
+    return fetch(ENDPOINT, {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + keyIn.value.trim()
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        response_format:{ type:"json_object" },
+        messages:[
+          { role:"system", content: SYSTEM },
+          { role:"user", content:[
+            { type:"text", text:"この音声を指定のJSON形式で整理してください。" },
+            { type:"input_audio", input_audio:{ data:b64, format:format } }
+          ]}
+        ]
+      })
+    }).then(function(r){
+      return r.text().then(function(t){
+        if(!r.ok) throw new Error("HTTP " + r.status + "\n" + t);
+        return t;
+      });
+    });
+  }
+
+  function parseAndRender(t){
+    var outer = JSON.parse(t);
+    if(outer.error) throw new Error(JSON.stringify(outer.error, null, 2));
+    var text;
+    try{ text = outer.choices[0].message.content; }
+    catch(e){ throw new Error("応答の形が想定と違います。\n" + t); }
+    var data;
+    try{ data = JSON.parse(text); }
+    catch(e){ throw new Error("JSONとして読めませんでした。返ってきた内容:\n" + text); }
+    render(data);
+    setStatus("");
+    done();
+  }
+
+  function send(blob){
+    if(!blob || !blob.size){ setStatus("音声が空でした。もう一度録音してください。", true); return; }
+    busy = true; hit.disabled = true;
+    setStatus('<span class="dots">整理しています</span>', false, true);
+
+    var native = formatFor(blob.type);
+
+    toBase64(blob)
+      .then(function(b64){ return call(b64, native); })
+      .then(parseAndRender)
+      .catch(function(e){
+        var msg = String(e.message || e);
+        // 形式が拒否された可能性があるときだけ WAV に変換して1回だけ再試行
+        if(native !== "wav" && /format|unsupported|audio|modality|400/i.test(msg)){
+          setStatus('<span class="dots">形式を変換して再送しています</span>', false, true);
+          toWav(blob)
+            .then(toBase64)
+            .then(function(b64){ return call(b64, "wav"); })
+            .then(parseAndRender)
+            .catch(function(e2){
+              fail("1回目（" + native + "）:\n" + msg + "\n\n2回目（wav）:\n" + String(e2.message || e2));
+            });
+        } else {
+          fail(msg);
+        }
+      });
+  }
+
+  function done(){ busy = false; hit.disabled = false; }
+  function fail(msg){ setStatus(msg, true); done(); }
+
+  function setStatus(msg, isErr, isHtml){
+    status.className = "status" + (isErr ? " err" : "");
+    if(isHtml) status.innerHTML = msg; else status.textContent = msg;
+  }
+
+  /* ---------- render ---------- */
+  var FRAMES = [
+    {key:"決定事項", cls:"affirm"},
+    {key:"未決定",   cls:""},
+    {key:"次の行動", cls:""},
+    {key:"矛盾",     cls:"flag"},
+    {key:"ループ",   cls:"flag"}
+  ];
+
+  function render(data){
+    results.innerHTML = "";
+
+    FRAMES.forEach(function(f){
+      var arr = data[f.key];
+      if(!Array.isArray(arr) || !arr.length) return;
+      var card = document.createElement("section");
+      card.className = "card " + f.cls;
+      var h = document.createElement("h2");
+      h.appendChild(document.createTextNode(f.key));
+      var n = document.createElement("span"); n.className = "n"; n.textContent = arr.length;
+      h.appendChild(n);
+      var ul = document.createElement("ul");
+      arr.forEach(function(v){
+        var li = document.createElement("li");
+        li.textContent = typeof v === "string" ? v : JSON.stringify(v);
+        ul.appendChild(li);
+      });
+      card.appendChild(h); card.appendChild(ul);
+      results.appendChild(card);
+    });
+
+    if(data.transcript){
+      var d = document.createElement("details"); d.className = "raw";
+      var s = document.createElement("summary"); s.textContent = "整形済みの文字起こしを見る";
+      var p = document.createElement("pre"); p.textContent = data.transcript;
+      d.appendChild(s); d.appendChild(p);
+      results.appendChild(d);
+    }
+
+    if(results.children.length){
+      var btn = document.createElement("button");
+      btn.className = "copy"; btn.textContent = "全文をコピー";
+      btn.addEventListener("click", function(){
+        var md = toMarkdown(data);
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(md).then(
+            function(){ btn.textContent = "コピーしました"; setTimeout(function(){ btn.textContent = "全文をコピー"; },1800); },
+            function(){ btn.textContent = "コピーできませんでした"; }
+          );
+        } else { btn.textContent = "コピーできませんでした"; }
+      });
+      results.appendChild(btn);
+    } else {
+      setStatus("枠に入る内容がありませんでした。もう少し長く話してみてください。");
+    }
+
+    // 「次の行動」を次回の宿題として保存
+    if(Array.isArray(data["次の行動"]) && data["次の行動"].length){
+      var items = data["次の行動"].map(function(t){ return {text:String(t), done:null}; });
+      if(!save(K_NEXT, JSON.stringify(items))){
+        setStatus("結果は表示できましたが、次回用の保存ができませんでした。ファイルをダウンロードして開くと保存されます。");
+      }
+      renderHomework();
+    }
+  }
+
+  function toMarkdown(data){
+    var out = ["# 思考ログ  " + new Date().toLocaleString("ja-JP"), ""];
+    FRAMES.forEach(function(f){
+      var arr = data[f.key];
+      if(!Array.isArray(arr) || !arr.length) return;
+      out.push("## " + f.key);
+      arr.forEach(function(v){ out.push("- " + v); });
+      out.push("");
+    });
+    if(data.transcript){ out.push("## 文字起こし", "", data.transcript, ""); }
+    return out.join("\n");
+  }
+
+})();
+</script>
+</body>
+</html>
